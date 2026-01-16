@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -33,10 +34,7 @@ func getTestParcel() Parcel {
 func TestAddGetDelete(t *testing.T) {
 	// prepare
 	db, err := sql.Open("sqlite", "tracker.db")
-	if err != nil {
-		fmt.Println(err)
-		return
-	}
+	require.NoError(t, err)
 	defer db.Close() // настройте подключение к БД
 
 	store := NewParcelStore(db)
@@ -55,10 +53,10 @@ func TestAddGetDelete(t *testing.T) {
 	require.NoError(t, err)
 
 	parcel.Number = id
-	require.Equal(t, parcel.Client, retrieved.Client)
-	require.Equal(t, parcel.Status, retrieved.Status)
-	require.Equal(t, parcel.Address, retrieved.Address)
-	require.Equal(t, parcel.CreatedAt, retrieved.CreatedAt)
+	assert.Equal(t, parcel.Client, retrieved.Client)
+	assert.Equal(t, parcel.Status, retrieved.Status)
+	assert.Equal(t, parcel.Address, retrieved.Address)
+	assert.Equal(t, parcel.CreatedAt, retrieved.CreatedAt)
 
 	// delete
 	// удалите добавленную посылку, убедитесь в отсутствии ошибки
@@ -67,8 +65,7 @@ func TestAddGetDelete(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = store.Get(id)
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "parcel not found")
+	require.ErrorIs(t, err, sql.ErrNoRows)
 }
 
 // TestSetAddress проверяет обновление адреса
@@ -100,7 +97,7 @@ func TestSetAddress(t *testing.T) {
 	// получите добавленную посылку и убедитесь, что адрес обновился
 	retrieved, err := store.Get(id)
 	require.NoError(t, err)
-	require.Equal(t, newAddress, retrieved.Address)
+	assert.Equal(t, newAddress, retrieved.Address)
 }
 
 // TestSetStatus проверяет обновление статуса
@@ -131,7 +128,7 @@ func TestSetStatus(t *testing.T) {
 	// получите добавленную посылку и убедитесь, что статус обновился
 	retrieved, err := store.Get(id)
 	require.NoError(t, err)
-	require.Equal(t, ParcelStatusSent, retrieved.Status)
+	assert.Equal(t, ParcelStatusSent, retrieved.Status)
 }
 
 // TestGetByClient проверяет получение посылок по идентификатору клиента
@@ -177,7 +174,7 @@ func TestGetByClient(t *testing.T) {
 	// убедитесь в отсутствии ошибки
 	// убедитесь, что количество полученных посылок совпадает с количеством добавленных
 	require.NoError(t, err)
-	require.Len(t, storedParcels, 3)
+	assert.Len(t, storedParcels, 3)
 
 	// check
 	for _, parcel := range storedParcels {
@@ -185,11 +182,11 @@ func TestGetByClient(t *testing.T) {
 		// убедитесь, что все посылки из storedParcels есть в parcelMap
 		// убедитесь, что значения полей полученных посылок заполнены верно
 		expected, exists := parcelMap[parcel.Number]
-		require.True(t, exists)
+		assert.True(t, exists)
 
-		require.Equal(t, expected.Client, parcel.Client)
-		require.Equal(t, expected.Status, parcel.Status)
-		require.Equal(t, expected.Address, parcel.Address)
-		require.Equal(t, expected.CreatedAt, parcel.CreatedAt)
+		assert.Equal(t, expected.Client, parcel.Client)
+		assert.Equal(t, expected.Status, parcel.Status)
+		assert.Equal(t, expected.Address, parcel.Address)
+		assert.Equal(t, expected.CreatedAt, parcel.CreatedAt)
 	}
 }
